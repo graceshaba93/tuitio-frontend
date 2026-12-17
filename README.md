@@ -91,6 +91,21 @@ SAC on testnet).
   memory and read synchronously on mount, so repeated renders and pages do not
   re-query the token contract or flash fallback metadata.
 
+## Tests
+
+```bash
+pnpm test
+```
+
+Vitest covers the pure `lib/` helpers, the `SweepDueButton` multi-batch flow
+(with a mocked escrow client), the `/api/[...path]` proxy route, the PWA
+manifest, and markup snapshots for the dashboard, grant detail and portfolio
+pages. Update the page snapshots with `pnpm test -- -u` after intended UI
+changes.
+
+The app ships a web manifest and icon set, so it can be installed as a
+standalone app from a Chromium-based browser.
+
 ## Deployment
 
 See [DEPLOYMENT.md](DEPLOYMENT.md) for the Vercel + Render path the live
