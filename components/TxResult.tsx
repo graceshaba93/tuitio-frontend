@@ -68,7 +68,9 @@ export function TxResult({
 
   return (
     <div className="space-y-1 text-xs">
-      <p className={tone}>{message}</p>
+      <p role="status" aria-live="polite" aria-atomic="true" className={tone}>
+        {message}
+      </p>
       <a
         href={explorerTxUrl(hash)}
         target="_blank"
