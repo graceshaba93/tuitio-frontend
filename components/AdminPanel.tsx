@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useWallet, freighterSigner } from "./WalletProvider";
 import { Modal } from "./Modal";
+import { EmptyState } from "./EmptyState";
 import { TxResult } from "./TxResult";
 import { TxStatusLive } from "./TxStatusLive";
 import { useTokenMetadataMap } from "./useTokenMetadata";
@@ -20,8 +21,10 @@ import { env } from "@/lib/env";
 import { createTxGate } from "@/lib/txGuard";
 import { formatTimestamp, shortAddress } from "@/lib/format";
 import { fallbackTokenMetadata, formatTokenAmount } from "@/lib/token";
+import { validateAdminAction } from "@/lib/validation";
 import { CopyButton } from "./CopyButton";
 import { TokenAmount } from "./TokenAmount";
+import { useOnlineStatus } from "@/lib/useOnlineStatus";
 
 interface Disputed {
   grant: Grant;
@@ -30,6 +33,7 @@ interface Disputed {
 
 export function AdminPanel() {
   const { address, connect, connecting } = useWallet();
+  const online = useOnlineStatus();
   const [admin, setAdmin] = useState<string | null>(null);
   const [adminError, setAdminError] = useState<string | null>(null);
   const [disputed, setDisputed] = useState<Disputed[] | null>(null);
@@ -89,6 +93,12 @@ export function AdminPanel() {
 
   async function resolve(grantId: number, termIndex: number, release: boolean) {
     if (!address) return;
+    const check = validateAdminAction({ grantId, termIndex, release });
+    if (!check.valid) {
+      setActionError(Object.values(check.errors)[0] ?? "Invalid dispute action.");
+      setConfirming(null);
+      return;
+    }
     if (!gate.current.tryAcquire()) return;
     const key = `${grantId}:${termIndex}:${release}`;
     setPending(key);
@@ -100,9 +110,9 @@ export function AdminPanel() {
         freighterSigner(env.networkPassphrase, address),
       );
       const tx = await client.resolve_dispute({
-        grant_id: grantId,
-        term_index: termIndex,
-        release,
+        grant_id: check.grantId,
+        term_index: check.termIndex,
+        release: check.release,
       });
       const sent = await tx.signAndSend();
       const hash = sent.sendTransactionResponse?.hash;
@@ -157,9 +167,12 @@ export function AdminPanel() {
 
   if (disputed.length === 0) {
     return (
-      <div className="rounded-lg border border-neutral-800 bg-neutral-900/50 p-6">
-        <p className="text-sm text-neutral-400">No disputed terms. Nothing to decide.</p>
-      </div>
+      <EmptyState
+        icon="✅"
+        title="No disputes to resolve"
+        description="When a sponsor objects to an attested term, the frozen term shows up here for you to pay the institution or refund the sponsor. Right now there is nothing to decide."
+        actions={[{ href: "/", label: "Back to the dashboard", variant: "secondary" }]}
+      />
     );
   }
 
@@ -182,12 +195,16 @@ export function AdminPanel() {
 
   return (
     <div className="space-y-4">
+      {!online && (
+        <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+          Offline — dispute resolution is disabled until connectivity returns.
+        </p>
+      )}
       {disputed.map(({ grant, term }) => {
         const releaseKey = `${grant.grant_id}:${term.term_index}:true`;
         const refundKey = `${grant.grant_id}:${term.term_index}:false`;
-        const busy = pending !== null;
+        const busy = pending !== null || !online;
         const grantToken = metadataByToken.get(grant.token) ?? fallbackToken;
-        const formattedAmount = formatTokenAmount(grant.term_amount, grantToken);
         return (
           <div
             key={`${grant.grant_id}-${term.term_index}`}
@@ -228,7 +245,7 @@ export function AdminPanel() {
             <div className="mt-4 flex flex-wrap gap-2">
               <button
                 onClick={() => setConfirming(releaseKey)}
-                disabled={busy}
+                disabled={busy || !online}
                 aria-busy={pending === releaseKey}
                 className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-emerald-500 disabled:opacity-40"
               >
@@ -236,7 +253,7 @@ export function AdminPanel() {
               </button>
               <button
                 onClick={() => setConfirming(refundKey)}
-                disabled={busy}
+                disabled={busy || !online}
                 aria-busy={pending === refundKey}
                 className="rounded-md bg-sky-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-sky-500 disabled:opacity-40"
               >
