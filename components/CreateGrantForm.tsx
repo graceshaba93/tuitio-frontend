@@ -201,13 +201,15 @@ export function CreateGrantForm() {
       )}
       {success && <p role="status" className="text-sm text-emerald-400">{success}</p>}
       {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
+      {/* The error <p> above has role="alert", which screen readers announce
+          assertively on its own, so the live region only needs to carry the
+          in-progress and success transitions — echoing the error here as well
+          would double-announce it (and double-render it in the DOM). */}
       <TxStatusLive
         message={
           pending
             ? "Transaction in progress. Confirm in Freighter."
-            : error
-              ? `Transaction failed: ${error}`
-              : success
+            : success || null
         }
       />
     </form>
