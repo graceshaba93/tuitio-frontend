@@ -10,6 +10,7 @@ import { useWallet, freighterSigner } from "./WalletProvider";
 import { TxResult } from "./TxResult";
 import { TxStatusLive } from "./TxStatusLive";
 import { escrowClient } from "@/lib/contracts";
+import { walletErrorMessage } from "@/lib/walletErrors";
 import { env } from "@/lib/env";
 import { createTxGate } from "@/lib/txGuard";
 import {
@@ -88,7 +89,7 @@ export function SweepDueButton({
         outcomes.push({ requested: batch.length, settled, txHash });
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Sweep transaction failed");
+      setError(walletErrorMessage(e, "Sweep transaction failed"));
     } finally {
       gate.current.release();
       setProgress(null);

@@ -118,12 +118,18 @@ standalone app from a Chromium-based browser.
 ## Deployment
 
 See [DEPLOYMENT.md](DEPLOYMENT.md) for the Vercel + Render path the live
-demo runs on, and a single-machine tunnel alternative.
+demo runs on, and a single-machine tunnel alternative. See
+[CACHING.md](docs/CACHING.md) for the CDN cache policy and invalidation steps,
+and [BUILD_PERFORMANCE.md](docs/BUILD_PERFORMANCE.md) for CI build caching.
 
 ## Configuration
 
-See [.env.example](.env.example): backend API URL, RPC URL, network
-passphrase, deployed contract addresses, and the demo token contract/symbol.
+See [.env.example](.env.example): backend API URL, request timeout and retry
+settings, RPC URL, network passphrase, deployed contract addresses, and the
+demo token contract/symbol.
+
+For the component tree, the server/client boundary and how data flows through
+the app, see [components/README.md](components/README.md).
 
 ## Related repositories
 

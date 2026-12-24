@@ -168,12 +168,14 @@ export async function resolveTokenMetadata(
   const cached = metadataCache.get(key);
   if (cached) return cached;
 
+  let failed = false;
   const pending = (async (): Promise<TokenMetadata> => {
     try {
       const resolved = await reader(key);
       resolvedMetadataCache.set(key, resolved);
       return resolved;
     } catch (error) {
+      failed = true;
       console.warn(
         `[tuitio] Failed to discover token metadata for ${key}; falling back to env defaults.`,
         error,
@@ -185,6 +187,19 @@ export async function resolveTokenMetadata(
   })();
 
   metadataCache.set(key, pending);
+
+  // A fallback must never be cached permanently. Discovery failure is usually
+  // transient — a cold RPC node, a timeout — so pinning the env fallback for the
+  // lifetime of the process would keep rendering default decimals/symbol long
+  // after the node recovered. Evict a failed entry once it settles so the next
+  // render retries on-chain discovery; successful reads stay memoised. The
+  // identity guard avoids dropping a newer entry if one has since replaced this.
+  void pending.finally(() => {
+    if (failed && metadataCache.get(key) === pending) {
+      metadataCache.delete(key);
+    }
+  });
+
   return pending;
 }
 

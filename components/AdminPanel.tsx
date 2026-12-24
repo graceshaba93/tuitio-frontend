@@ -16,6 +16,7 @@ import { TxResult } from "./TxResult";
 import { TxStatusLive } from "./TxStatusLive";
 import { useTokenMetadataMap } from "./useTokenMetadata";
 import { escrowClient } from "@/lib/contracts";
+import { walletErrorMessage } from "@/lib/walletErrors";
 import { api, type Grant, type Term } from "@/lib/api";
 import { env } from "@/lib/env";
 import { createTxGate } from "@/lib/txGuard";
@@ -118,9 +119,7 @@ export function AdminPanel() {
       const hash = sent.sendTransactionResponse?.hash;
       if (hash) setTxHash(hash);
     } catch (e) {
-      setActionError(
-        e instanceof Error ? e.message : "Transaction failed or was declined.",
-      );
+      setActionError(walletErrorMessage(e, "Transaction failed or was declined."));
     } finally {
       gate.current.release();
       setPending(null);
